@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>検非違使と勘解由使 インタラクティブ・ガイド</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <style>
+        body {
+            font-family: "Inter", "Noto Sans JP", sans-serif;
+            background-color: #ffffff;
+        }
+        .nav-button {
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .nav-button.active {
+            background-color: #1f2937;
+            color: #ffffff;
+        }
+        .nav-button:not(.active):hover {
+            background-color: #f3f4f6;
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .accordion-button.open + .accordion-content {
+            max-height: 500px;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 450px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 350px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        rt {
+            font-size: 0.75em; /* 12px / 16px */
+            font-weight: 500;
+            color: #4b5563; /* gray-600 */
+        }
+
+        <!-- Chosen Palette: Sharp Mono (White: #ffffff, Near Black: #1f2937, Gray: #6b7280, Light Gray: #f3f4f6) -->
+        <!-- Application Structure Plan: アプリケーションは、Source Reportが「検非違使」と「勘解由使」という2つの役職を比較・解説するものである点に着目しています。そこで、ユーザーが最も効率的に情報を理解できるよう、3つの主要セクション（「概要・比較」「検非違使 詳細」「勘解由使 詳細」）をタブで切り替える構造を採用しました。デフォルトの「概要・比較」タブでは、2つの役職の最も重要な違いを視覚的に提示し、インタラクティブな比較表とChart.jsによる権限範囲の視覚化（検非違使）を提供します。これによりユーザーは一目で両者の違いを把握できます。続く各詳細タブでは、アコーディオン形式で情報を整理し、ユーザーが能動的に情報を深掘りできるように設計しました。この構造は、まず全体像を提示し（比較）、次に個別の詳細を提供するという、学習効率の高いユーザーフローを実現するために選択されました。 -->
+        <!-- Visualization & Content Choices: [Report Info: 比較表 -> Goal: 2役職の直接比較 -> Viz/Presentation: HTML/Tailwindテーブル -> Interaction: ホバー時に行をハイライト -> Justification: 主要な違いを一覧で明確に示すため -> Library/Method: HTML/Tailwind], [Report Info: 検非違使の権限（警察・司法・行政の吸収） -> Goal: 検非違使の権力の広範さを視覚化 -> Viz/Presentation: ドーナTツチャート -> Interaction: ホバーで各権限の詳細を表示 -> Justification: テキストだけでは伝わりにくい「権力の吸収」を直感的に理解させるため -> Library/Method: Chart.js/Canvas], [Report Info: 各役職の「主な仕事」「ポイント」 -> Goal: 詳細情報の階層的提供 -> Viz/Presentation: HTML/Tailwind アコーディオン -> Interaction: クリックで詳細を開閉 -> Justification: 情報を整理し、ユーザーが必要な情報に能動的にアクセスできるようにするため -> Library/Method: HTML/JS] -->
+        <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    </style>
+</head>
+<body class="text-gray-900">
+
+    <div class="container mx-auto max-w-5xl p-4 md:p-8">
+
+        <header class="text-center mb-8 pb-4 border-b border-gray-300">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">
+                <ruby>検非違使<rt>けびいし</rt></ruby>と<ruby>勘解由使<rt>かげゆし</rt></ruby>
+            </h1>
+            <p class="text-lg text-gray-600 mt-2">インタラクティブ・ガイド</p>
+            <p class="text-sm text-gray-500 mt-4">
+                これも<ruby>合<rt>あ</rt></ruby>わせて<ruby>見<rt>み</rt></ruby>てね！: <a href="https://youtu.be/uBqu9o2GhIc?si=WS07lxSsbqASHtA-" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">YouTube解説動画</a>
+            </p>
+        </header>
+
+        <nav class="flex justify-center mb-8 bg-gray-100 p-2 rounded-lg">
+            <button class="nav-button active w-1/3 py-2 px-4 rounded-md font-semibold text-gray-700" data-tab="compare">
+                概要・比較
+            </button>
+            <button class="nav-button w-1/3 py-2 px-4 rounded-md font-semibold text-gray-700" data-tab="kebiishi">
+                <ruby>検非違使<rt>けびいし</rt></ruby>
+            </button>
+            <button class="nav-button w-1/3 py-2 px-4 rounded-md font-semibold text-gray-700" data-tab="kadenokouji">
+                <ruby>勘解由使<rt>かげゆし</rt></ruby>
+            </button>
+        </nav>
+
+        <main>
+            <!-- 概要・比較セクション -->
+            <section id="compare" class="content-section active space-y-8">
+                <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                    <h2 class="text-2xl font-bold mb-4 text-gray-900">2つの役職の核心的な違い</h2>
+                    <p class="text-gray-700 mb-6">
+                        「<ruby>検非違使<rt>けびいし</rt></ruby>」と「<ruby>勘解由使<rt>かげゆし</rt></ruby>」は、どちらも平安時代に新設された「<ruby>令外官<rt>りょうげのかん</rt></ruby>」ですが、その役割は全く異なります。このセクションでは、両者の主な違いを比較します。
+                    </p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-center">
+                        <div class="border-4 border-gray-800 bg-gray-800 p-6 rounded-lg">
+                            <h3 class="text-xl font-bold text-white mb-2"><ruby>検非違使<rt>けびいし</rt></ruby></h3>
+                            <p class="text-2xl font-semibold text-white">治安担当</p>
+                            <p class="text-gray-300 mt-2">京都の警察・裁判所</p>
+                        </div>
+                        <div class="border-4 border-gray-600 bg-gray-600 p-6 rounded-lg">
+                            <h3 class="text-xl font-bold text-white mb-2"><ruby>勘解由使<rt>かげゆし</rt></ruby></h3>
+                            <p class="text-2xl font-semibold text-white">監査担当</p>
+                            <p class="text-gray-300 mt-2">役人の引き継ぎチェック</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                    <h2 class="text-2xl font-bold mb-4 text-gray-900">権限の視覚化: <ruby>検非違使<rt>けびいし</rt></ruby></h2>
+                    <p class="text-gray-700 mb-6">
+                        <ruby>検非違使<rt>けびいし</rt></ruby>は、もともと存在した複数の役所の権限を吸収し、強力な組織となりました。このチャートは、<ruby>検非違使<rt>けびいし</rt></ruby>が吸収した主な権限の範囲を示しています。
+                    </p>
+                    <div class="chart-container">
+                        <canvas id="kebiishiChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                    <h2 class="text-2xl font-bold mb-4 text-gray-900">こんな人におすすめ！</h2>
+                    <p class="text-gray-700 mb-6">
+                        もしあなたが平安時代にいたら… どっちの役職に向いているか、冗談半分でチェックしてみましょう。
+                    </p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-gray-800 text-white p-6 rounded-lg shadow-inner">
+                            <h3 class="text-xl font-bold mb-4"><ruby>検非違使<rt>けびいし</rt></ruby>がおすすめな人</h3>
+                            <ul class="list-disc list-inside space-y-2">
+                                <li>とにかく「力」こそが正義だと思う。</li>
+                                <li>ルールは守るより作って取り締まる側になりたい。</li>
+                                <li>「それ、俺の権限でやっとくわ」が口癖だ。</li>
+                            </ul>
+                        </div>
+                        <div class="bg-gray-600 text-white p-6 rounded-lg shadow-inner">
+                            <h3 class="text-xl font-bold mb-4"><ruby>勘解由使<rt>かげゆし</rt></ruby>がおすすめな人</h3>
+                            <ul class="list-disc list-inside space-y-2">
+                                <li>他人の書類の不備を見つけるのが大好きだ。</li>
+                                <li>細かい帳簿のズレを「ピタッ」と合わせる瞬間に快感を覚える。</li>
+                                <li>「<ruby>解由状<rt>げゆじょう</rt></ruby>、まだですか？」と冷静に詰めたい。</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                    <h2 class="text-2xl font-bold mb-4 text-gray-900">詳細比較表</h2>
+                    <p class="text-gray-700 mb-6">
+                        各役職の主な役割や特徴をテーブルで比較します。行にカーソルを合わせるとハイライトされます。
+                    </p>
+                    <div class="overflow-x-auto">
+                        <table class="w-full min-w-max text-left">
+                            <thead class="bg-gray-200">
+                                <tr>
+                                    <th class="p-4 font-semibold">比較項目</th>
+                                    <th class="p-4 font-semibold"><ruby>検非違使<rt>けびいし</rt></ruby></th>
+                                    <th class="p-4 font-semibold"><ruby>勘解由使<rt>かげゆし</rt></ruby></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b hover:bg-gray-100">
+                                    <td class="p-4 font-medium">主な仕事</td>
+                                    <td class="p-4">警察・司法（逮捕・裁判）</td>
+                                    <td class="p-4">監査（役人の引き継ぎチェック）</td>
+                                </tr>
+                                <tr class="border-b hover:bg-gray-100">
+                                    <td class="p-4 font-medium">主な場所</td>
+                                    <td class="p-4">京都（都の中）</td>
+                                    <td class="p-4">中央（主に地方官僚の書類を審査）</td>
+                                </tr>
+                                <tr class="border-b hover:bg-gray-100">
+                                    <td class="p-4 font-medium">たとえるなら</td>
+                                    <td class="p-4">警察官＋検察官＋裁判官</td>
+                                    <td class="p-4">会計検査院＋内部監査室</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- 検非違使セクション -->
+            <section id="kebiishi" class="content-section space-y-6">
+                <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                    <h2 class="text-2xl font-bold mb-4 text-gray-900"><ruby>検非違使<rt>けびいし</rt></ruby>とは？</h2>
+                    <p class="text-gray-700 mb-6">
+                        <ruby>検非違使<rt>けびいし</rt></ruby>は、一言でいうと**「京都の治安を守る、警察と裁判所の機能をあわせ持った強力な役所」**です。平安時代の初め（816<ruby>年頃<rt>ねんごろ</rt></ruby>）に設置されたと言われています。ここでは、その主な仕事や特徴について詳しく見ていきましょう。
+                    </p>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                    <h3 class="text-xl font-bold mb-4 text-gray-900">主な仕事</h3>
+                    <p class="text-gray-600 mb-4">クリックして詳細を開閉できます。</p>
+                    <div class="space-y-2">
+                        <div>
+                            <button class="accordion-button w-full text-left p-4 bg-gray-800 hover:bg-gray-700 text-white rounded-md font-semibold flex justify-between items-center transition">
+                                <span>京都の巡回、パトロール</span>
+                                <span class="accordion-icon text-xl">+</span>
+                            </button>
+                            <div class="accordion-content p-4 bg-gray-50 rounded-b-md">
+                                <p><ruby>都大路<rt>みやこおおじ</rt></ruby>を巡回し、不審者や犯罪の芽を早期に発見する、現代の警察官のパトロールに相当する業務です。</p>
+                            </div>
+                        </div>
+                        <div>
+                            <button class="accordion-button w-full text-left p-4 bg-gray-800 hover:bg-gray-700 text-white rounded-md font-semibold flex justify-between items-center transition">
+                                <span>犯罪者や不審者の逮捕・捜査</span>
+                                <span class="accordion-icon text-xl">+</span>
+                            </button>
+                            <div class="accordion-content p-4 bg-gray-50 rounded-b-md">
+                                <p>犯罪が発生した場合、犯人を特定し、証拠を集め、逮捕する権限を持っていました。捜査権と逮捕権の両方を持っていました。</p>
+                            </div>
+                        </div>
+                        <div>
+                            <button class="accordion-button w-full text-left p-4 bg-gray-800 hover:bg-gray-700 text-white rounded-md font-semibold flex justify-between items-center transition">
+                                <span>逮捕した犯人の裁判</span>
+                                <span class="accordion-icon text-xl">+</span>
+                            </button>
+                            <div class="accordion-content p-4 bg-gray-50 rounded-b-md">
+                                <p><ruby>検非違使<rt>けびいし</rt></ruby>は、逮捕した犯人を自ら裁く司法権も持っていました。これが<ruby>検非違使<rt>けびいし</rt></ruby>の権限を非常に強力なものにしました。</p>
+                            </div>
+                        </div>
+                        <div>
+                            <button class="accordion-button w-full text-left p-4 bg-gray-800 hover:bg-gray-700 text-white rounded-md font-semibold flex justify-between items-center transition">
+                                <span><ruby>刑<rt>けい</rt></ruby>の<ruby>執行<rt>しっこう</rt></ruby></span>
+                                <span class="accordion-icon text-xl">+</span>
+                            </button>
+                            <div class="accordion-content p-4 bg-gray-50 rounded-b-md">
+                                <p>裁判で決定した<ruby>刑<rt>けい</rt></ruby>を、自ら<ruby>執行<rt>しっこう</rt></ruby>しました。これには<ruby>牢屋<rt>ろうや</rt></ruby>に入れることや、それ以上の重い<ruby>刑<rt>けい</rt></ruby>も含まれていました。</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                    <h3 class="text-xl font-bold mb-4 text-gray-900">ポイント</h3>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li>もともとは<ruby>宮中<rt>きゅうちゅう</rt></ruby>（天皇の住まい）の門を警備する役所の一部でしたが、だんだんと仕事の範囲が広がりました。</li>
+                        <li>力が強くなるにつれ、他の役所（<ruby>弾正台<rt>だんじょうだい</rt></ruby>＝警察、<ruby>刑部省<rt>ぎょうぶしょう</rt></ruby>＝裁判、<ruby>京職<rt>きょうしき</rt></ruby>＝京都の行政）の仕事を吸収していきました。</li>
+                        <li>平安時代の中頃には絶大な権力を持つようになり、『<ruby>枕草子<rt>まくらのそうし</rt></ruby>』や『<ruby>今昔物語集<rt>こんじゃくものがたりしゅう</rt></ruby>』など、当時の文学作品にも<ruby>頻繁<rt>ひんぱん</rt></ruby>に登場します。</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- 勘解由使セクション -->
+            <section id="kadenokouji" class="content-section space-y-6">
+                <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                    <h2 class="text-2xl font-bold mb-4 text-gray-900"><ruby>勘解由使<rt>かげゆし</rt></ruby>とは？</h2>
+                    <p class="text-gray-700 mb-6">
+                        <ruby>勘解由使<rt>かげゆし</rt></ruby>は、一言でいうと**「役人の交代・引き継ぎを監視する、国の監査役」**です。<ruby>桓武天皇<rt>かんむてんのう</rt></ruby>の時代（797<ruby>年頃<rt>ねんごろ</rt></ruby>）に設置されました。<ruby>検非違使<rt>けびいし</rt></ruby>とは全く異なる、行政・財務のチェック機能を持っていました。
+                    </p>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                    <h3 class="text-xl font-bold mb-4 text-gray-900">主な仕事</h3>
+                    <p class="text-gray-600 mb-4">クリックして詳細を開閉できます。</p>
+                    <div class="space-y-2">
+                        <div>
+                            <button class="accordion-button w-full text-left p-4 bg-gray-700 hover:bg-gray-600 text-white rounded-md font-semibold flex justify-between items-center transition">
+                                <span><ruby>国司<rt>こくし</rt></ruby>（地方官僚）の交代チェック</span>
+                                <span class="accordion-icon text-xl">+</span>
+                            </button>
+                            <div class="accordion-content p-4 bg-gray-50 rounded-b-md">
+                                <p>最も重要な仕事です。地方の役人（<ruby>国司<rt>こくし</rt></ruby>）が任期を終えて交代する際、後任者への事務引き継ぎが正しく行われているかを厳しく監視しました。</p>
+                            </div>
+                        </div>
+                        <div>
+                            <button class="accordion-button w-full text-left p-4 bg-gray-700 hover:bg-gray-600 text-white rounded-md font-semibold flex justify-between items-center transition">
+                                <span>「<ruby>解由状<rt>げゆじょう</rt></ruby>」の審査</span>
+                                <span class="accordion-icon text-xl">+</span>
+                            </button>
+                            <div class="accordion-content p-4 bg-gray-50 rounded-b-md">
+                                <p>引き継ぎが完了すると、後任者から前任者へ「<ruby>解由状<rt>げゆじょう</rt></ruby>」という完了報告書が渡されます。<ruby>勘解由使<rt>かげゆし</rt></ruby>は、この報告書の内容が真実かどうか、不正がないかを厳しく審査しました。この「<ruby>解由状<rt>げゆじょう</rt></ruby>」を「<ruby>勘<rt>かんが</rt></ruby>える」（審査する）から「<ruby>勘解由使<rt>かげゆし</rt></ruby>」と呼ばれます。</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                    <h3 class="text-xl font-bold mb-4 text-gray-900">ポイント</h3>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li>当時の地方官僚（<ruby>国司<rt>こくし</rt></ruby>）は、任期が終わる際に国の財産をごまかしたり、不正をしたりすることがありました。</li>
+                        <li><ruby>勘解由使<rt>かげゆし</rt></ruby>は、そうした不正を防ぎ、国の税収をしっかり確保するために作られた役職です。</li>
+                        <li>治安維持ではなく、行政・財務の「監査」を専門とする点で、<ruby>検非違使<rt>けびいし</rt></ruby>とは全く異なる役割を持っていました。</li>
+                    </ul>
+                </div>
+            </section>
+        </main>
+
+        <footer class="text-center mt-12 text-gray-500 text-sm">
+            <p>&copy; 2025 Interactive Report. このページは提供された情報に基づき生成されています。</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tabs = document.querySelectorAll('.nav-button');
+            const sections = document.querySelectorAll('.content-section');
+            const accordions = document.querySelectorAll('.accordion-button');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+
+                    const targetSection = document.getElementById(tab.dataset.tab);
+                    sections.forEach(s => s.classList.remove('active'));
+                    targetSection.classList.add('active');
+                });
+            });
+
+            accordions.forEach(button => {
+                button.addEventListener('click', () => {
+                    button.classList.toggle('open');
+                    const icon = button.querySelector('.accordion-icon');
+                    if (button.classList.contains('open')) {
+                        icon.textContent = '-';
+                    } else {
+                        icon.textContent = '+';
+                    }
+                });
+            });
+
+            const ctx = document.getElementById('kebiishiChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['警察権（弾正台）', '司法権（刑部省）', '行政権（京職）', '本来の警備任務'],
+                    datasets: [{
+                        label: '検非違使が吸収した権限',
+                        data: [40, 30, 20, 10],
+                        backgroundColor: [
+                            'rgba(31, 41, 55, 0.9)',
+                            'rgba(55, 65, 81, 0.9)',
+                            'rgba(75, 85, 99, 0.9)',
+                            'rgba(107, 114, 128, 0.9)'
+                        ],
+                        borderColor: [
+                            'rgba(31, 41, 55, 1)',
+                            'rgba(55, 65, 81, 1)',
+                            'rgba(75, 85, 99, 1)',
+                            'rgba(107, 114, 128, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#1f2937'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += context.parsed + '%';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+
+</body>
+</html>
